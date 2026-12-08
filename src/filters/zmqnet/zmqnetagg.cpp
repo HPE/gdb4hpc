@@ -43,7 +43,12 @@ struct HashKey {
 	};
 };
 
-kj::Array<capnp::word> run(std::vector<zmqnet::ByteArray> const& inputs) {
+// Filter function to register with zmqnet.
+zmqnet::ByteArray run(std::vector<zmqnet::ByteArray> const& inputs) {
+	// assert the types match because this will be pulled from a dynamic
+	// library without type info.
+	static_assert(std::is_same<decltype(run), zmqnet::FilterType>::value);
+
 	// any reader created from a flat array reader will have pointers into the
 	// flat array reader, thus it must be kept alive until everything derived
 	// from it is done using it.
@@ -98,7 +103,11 @@ kj::Array<capnp::word> run(std::vector<zmqnet::ByteArray> const& inputs) {
 		i++;
 	}
 
-	return capnp::messageToFlatArray(outgoingBuilder);
+	// Copy words into a byte array. kj::Array<word>::releaseAsBytes() would
+	// avoid the copy, but it only exists for byte-sized elements upstream.
+	auto words = capnp::messageToFlatArray(outgoingBuilder);
+	auto bytes = words.asBytes();
+	return kj::heapArray(bytes.begin(), bytes.size());
 }
 
 } // extern C

@@ -8,6 +8,7 @@
 #include <queue>
 
 #include "zmqnet.hpp"
+#include "UnalignedFlatArrayMessageReader.hpp"
 #include "capnp/message.h"
 #include "capnp/serialize.h"
 
@@ -18,14 +19,8 @@ enum class ZMQNetStream : zmqnet::Stream::Id {
     FirstArbitraryStreamId
 };
 
-inline capnp::UnalignedFlatArrayMessageReader getReaderFromData(const zmqnet::ByteArray &data) {
-    assert(data.size() != 0);
-    assert(data.size() % sizeof(capnp::word) == 0);
-    auto words_ptr = reinterpret_cast<capnp::word const *>(data.begin());
-    auto words_size = data.size() / sizeof(capnp::word);
-    auto words_array = kj::arrayPtr(words_ptr, words_size);
-
-    return capnp::UnalignedFlatArrayMessageReader(words_array);
+inline zmqnet::UnalignedFlatArrayMessageReader getReaderFromData(zmqnet::ByteArrayPtr data) {
+    return zmqnet::UnalignedFlatArrayMessageReader(data);
 }
 
 // returns {command stream id, event stream id}

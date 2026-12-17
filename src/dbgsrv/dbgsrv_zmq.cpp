@@ -160,7 +160,7 @@ int ZMQNetServerProtocol::initProto(int &procnum, int &pid, int argc, const char
             LOG("zmqnet: event callback %lu got command \"%s\" from stream %d\n", m_rank, command.begin(), streamId);
             LOG("zmqnet: WARNING: client shouldn't be sending data on the event stream.\n");
 
-            return zmqnet::ByteArrayHolder(std::move(zmqnet::ByteArray{}));
+            return zmqnet::ByteArray{};
         };
 
         m_network->registerCallback(eventStreamId, eventCallback);
@@ -254,7 +254,7 @@ int ZMQNetServerProtocol::sendReply(const char *) {
 
 // private /////////////////////////////////////////////////////////////////////
 
-zmqnet::ByteArrayHolder ZMQNetServerProtocol::packResult(ResultPtr result) {
+zmqnet::ByteArray ZMQNetServerProtocol::packResult(ResultPtr result) {
     DVPRINT("server: packing up \"%s\"\n", result.get());
     
     capnp::MallocMessageBuilder builder;
@@ -273,5 +273,5 @@ zmqnet::ByteArrayHolder ZMQNetServerProtocol::packResult(ResultPtr result) {
     memcpy(bitset.begin(), m_rank_serialized.get(), m_rank_serialized_size); // copy
 
     // pack
-    return capnp::messageToFlatArray(builder);
+    return zmqnet::arrayAsBytes(capnp::messageToFlatArray(builder));
  }

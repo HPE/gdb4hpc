@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "zmqnet.hpp"
+#include "UnalignedFlatArrayMessageReader.hpp"
 #include "lrunle_bitset.h"
 
 #include "dbg_zmq.capnp.h"
@@ -42,25 +43,23 @@ struct HashKey {
 	};
 };
 
+// Filter function to register with zmqnet.
 zmqnet::ByteArray run(std::vector<zmqnet::ByteArray> const& inputs) {
+	// assert the types match because this will be pulled from a dynamic
+	// library without type info.
+	static_assert(std::is_same<decltype(run), zmqnet::FilterType>::value);
+
 	// any reader created from a flat array reader will have pointers into the
 	// flat array reader, thus it must be kept alive until everything derived
 	// from it is done using it.
-	std::vector<capnp::UnalignedFlatArrayMessageReader> readers;
+	std::vector<zmqnet::UnalignedFlatArrayMessageReader> readers;
 
 	LOG("agg: got %lu inputs.\n", inputs.size());
 
 	// extract capnp::readers from inputs
 	for (const auto &byteArray : inputs) {
 		LOG("agg: processing chunk of data of size %lu.\n", byteArray.size());
-		
-		// interpret byte array as capnp::word array
-		auto wordsPtr = reinterpret_cast<capnp::word const *>(byteArray.begin());
-		assert(byteArray.size() % sizeof(capnp::word) == 0);
-		auto wordsLen = (byteArray.size() / sizeof(capnp::word));
-		auto wordsArr = kj::arrayPtr(wordsPtr, wordsLen);
-
-		readers.emplace_back(wordsArr);
+		readers.emplace_back(byteArray);
 	}
 
 	// data hash -> Message struct table
@@ -104,9 +103,8 @@ zmqnet::ByteArray run(std::vector<zmqnet::ByteArray> const& inputs) {
 		i++;
 	}
 
-	auto flat = capnp::messageToFlatArray(outgoingBuilder);
-
-	return flat.forceReleaseAsBytes();
+	auto words = capnp::messageToFlatArray(outgoingBuilder);
+	return zmqnet::arrayAsBytes(std::move(words));
 }
 
 } // extern C

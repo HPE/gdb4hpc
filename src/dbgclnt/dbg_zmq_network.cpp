@@ -139,6 +139,7 @@ ZMQNetNetwork::StreamTable::CommandStream::CommandStream(zmqnet::AsyncFrontend &
     const auto command_callback = [&](zmqnet::Stream::Id const &, zmqnet::ByteArrayPtr resultPtr) {
         LOG("command_callback: %d %s\n", streamId, resultPtr.begin());
 
+        // ToDo: investigate if a copy is necessary here
         auto result =
             zmqnet::make_ByteArray(resultPtr.begin(), resultPtr.size());
         {
@@ -337,7 +338,7 @@ ZMQNetNetwork::StreamTable::CommandStream& ZMQNetNetwork::StreamTable::getComman
     command.setEventStreamId(eventStreamId);
 
     auto words = capnp::messageToFlatArray(builder);
-    auto bytes = words.forceReleaseAsBytes();
+    auto bytes = words.asBytes();
     m_internalCommandStream.sendCommand(bytes.asChars().begin(), bytes.size());
     m_internalCommandStream.extractResultWait(); // ignoring result; just waiting for a ping
 

@@ -103,8 +103,6 @@ zmqnet::ByteArray run(std::vector<zmqnet::ByteArray> const& inputs) {
 		i++;
 	}
 
-	// Copy words into a byte array. kj::Array<word>::releaseAsBytes() would
-	// avoid the copy, but it only exists for byte-sized elements upstream.
 	auto words = capnp::messageToFlatArray(outgoingBuilder);
 	return zmqnet::arrayAsBytes(std::move(words));
 }

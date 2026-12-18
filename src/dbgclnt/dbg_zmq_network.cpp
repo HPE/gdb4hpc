@@ -139,6 +139,7 @@ ZMQNetNetwork::StreamTable::CommandStream::CommandStream(zmqnet::AsyncFrontend &
     const auto command_callback = [&](zmqnet::Stream::Id const &, zmqnet::ByteArrayPtr resultPtr) {
         LOG("command_callback: %d %s\n", streamId, resultPtr.begin());
 
+        // ToDo: investigate if a copy is necessary here
         auto result =
             zmqnet::make_ByteArray(resultPtr.begin(), resultPtr.size());
         {
